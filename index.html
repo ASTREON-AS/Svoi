@@ -125,14 +125,15 @@ small{color:var(--mut)}
 .cb{width:60px;height:60px;border-radius:50%;background:#ffffff26;color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px)}
 .cb.off{background:#fff;color:#000}.cb.ok{background:#22c55e}.cb.no{background:#ef4444}.cb.hang svg{transform:rotate(135deg)}
 </style>
+<script>try{if(top!==self)top.location=self.location}catch(e){document.documentElement.style.display="none"}</script>
 </head>
 <body>
 <div id="boot"><div><div class="logo">svoi<i>.</i></div><p>Загрузка…</p></div></div>
 <script>
-window.__fail=function(m){var b=document.getElementById("boot");if(!b)return;var d=document.createElement("div"),h=document.createElement("b"),s=document.createElement("small");h.textContent="Не удалось запустить приложение";s.textContent=String(m||"Ошибка загрузки");d.append(h,document.createElement("br"),s);b.replaceChildren(d)};
+window.__fail=function(m){var b=document.getElementById("boot");if(b)b.innerHTML="<div><b>Не удалось запустить приложение</b><br><small>"+String(m).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})+"</small></div>"};
 addEventListener("error",function(e){window.__fail(String(e.message||e))});
 addEventListener("unhandledrejection",function(e){window.__fail(String(e.reason&&e.reason.message||e.reason))});
-setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Долго грузится. Проверь интернет. Если файл открыт внутри Claude, скачай его и открой в браузере или на своём хостинге.</small>")},6000);
+setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Плохое соединение с интернетом. Подождите ещё секунд 20. Если страница так и не загрузилась, попробуйте перезагрузить страницу.</small>")},6000);
 </script>
 
 <section id="auth" class="hide"><div class="box">
@@ -202,7 +203,7 @@ const ok=!cfg.apiKey.startsWith("ВСТАВЬ");
 let auth,db,cur="main",authUn=null,onAuth=null;
 const SLOTS=["main","a1","a2","a3","a4"],slots={};
 function slot(n){if(!slots[n]){const a=initializeApp(cfg,n==="main"?"[DEFAULT]":n);slots[n]={auth:getAuth(a),db:getDatabase(a)}}return slots[n]}
-let ACC=[];try{const saved=JSON.parse(localStorage.getItem("svoiAccs")||"[]");if(Array.isArray(saved))ACC=saved.filter(a=>a&&SLOTS.includes(a.slot)&&typeof a.uid==="string").slice(0,5)}catch(_){ACC=[]}
+let ACC=JSON.parse(localStorage.getItem("svoiAccs")||"[]");
 const saveAcc=()=>localStorage.setItem("svoiAccs",JSON.stringify(ACC));
 function attach(n){
   cur=n;localStorage.setItem("svoiCur",n);const s=slot(n);
@@ -224,7 +225,7 @@ const AN=[["main","Главное меню"],["chat","Переходы в чат
 const TABN={main:"Главное",profile:"Профиль",settings:"Настройки",admin:"Админ"};
 const DEF={theme:"dark",accent:"#ffffff",neon:false,hand:"both",tabs:["main","profile","settings"],animOn:false,anim:{}};
 
-let S={...DEF};try{const saved=JSON.parse(localStorage.getItem("svoi")||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))S={...DEF,...saved}}catch(_){S={...DEF}}
+let S={...DEF,...JSON.parse(localStorage.getItem("svoi")||"{}")};
 let user=null,prof=null,tab="main";
 
 /* ---------- внешний вид ---------- */
@@ -267,7 +268,7 @@ const ERR={"auth/invalid-credential":"Неверная почта или пар�
 const UN=/^[a-z0-9_]{3,20}$/;
 function startOnb(){show("auth");setMode("onb")}
 async function finishOnb(){
-  const un=$("uname").value.trim().toLowerCase(),dn=$("dname").value.trim()||un,err=$("err");
+  const un=$("uname").value.trim().toLowerCase(),dn=($("dname").value.trim()||un).slice(0,40),err=$("err");
   if(!UN.test(un)){err.textContent="Username: 3–20 символов, латиница, цифры и _.";return}
   if(!$("agree").checked){err.textContent="Нужно согласиться с политикой конфиденциальности.";return}
   if((await get(ref(db,"usernames/"+un))).exists()){err.textContent="Этот username уже занят.";return}
@@ -286,8 +287,9 @@ $("go").onclick=async()=>{
       if(!email||!pass){err.textContent="Введи почту и пароль.";return}
       await signInWithEmailAndPassword(auth,email,pass);
     }else if(mode==="reg"){
-      const email=$("email").value.trim(),pass=$("pass").value,un=$("uname").value.trim().toLowerCase(),dn=$("dname").value.trim()||un;
+      const email=$("email").value.trim(),pass=$("pass").value,un=$("uname").value.trim().toLowerCase(),dn=($("dname").value.trim()||un).slice(0,40);
       if(!email||!pass){err.textContent="Введи почту и пароль.";return}
+      if(pass.length<8){err.textContent="Пароль: минимум 8 символов.";return}
       if(!UN.test(un)){err.textContent="Username: 3–20 символов, латиница, цифры и _.";return}
       if(!$("agree").checked){err.textContent="Нужно согласиться с политикой конфиденциальности.";return}
       regBusy=true;
@@ -361,7 +363,7 @@ function drawNav(){
 function go(t){$("view").dataset.t=t;if(unsub){unsub();unsub=null}tab=t;drawNav();$("nav").classList.remove("hide");({main:vMain,profile:vProfile,settings:vSettings})[t]()}
 async function boot(){
   regAcc();
-  try{const sn=await get(ref(db,"admins/"+user.uid)),v=sn.val();isAdmin=v===true;adminInfo=sn.exists()?"запись найдена: "+v:"записи с этим UID нет"}catch(e){isAdmin=false;adminInfo="ошибка "+(e.code||e.message)}
+  try{const sn=await get(ref(db,"admins/"+user.uid)),v=sn.val();isAdmin=v===true||v==="true";adminInfo=sn.exists()?"запись найдена: "+v:"записи с этим UID нет"}catch(e){isAdmin=false;adminInfo="ошибка "+(e.code||e.message)}
   if(prof&&prof.username){const ur=ref(db,"usernames/"+prof.username);get(ur).then(s=>{if(!s.exists())set(ur,user.uid)}).catch(()=>{})}
   if(modUn)modUn();
   modUn=onValue(ref(db,"mod/"+user.uid),sn=>{mod=sn.val();if(lim()==="banned"){note("Аккаунт заблокирован.");signOut(auth)}else if(tab==="main"&&$("lst"))go("main")},()=>{});
@@ -384,9 +386,9 @@ function vMain(){
   let first=true;
   unsub=onValue(ref(db,"userChats/"+user.uid),sn=>{
     const v=sn.val()||{},ids=Object.keys(v).sort((a,b)=>(v[b].t||0)-(v[a].t||0)),l=$("lst");if(!l)return;const se=seenGet(ids);
-    l.innerHTML=ids.length?ids.map((id,n)=>{const c=v[id];return c.type==="inv"?`<div class="card"><b>${esc(c.title)}</b><br><small>@${esc(c.by||"")} приглашает в группу</small><div class="acts" style="margin:10px 0 0"><button class="btn" data-ia="${id}">Принять</button><button class="btn ghost" data-ix="${id}">Отклонить</button></div></div>`:c.type==="req"
-      ?`<div class="card"><b>${esc(c.title)}</b><br><small>хочет начать переписку</small><div class="acts" style="margin:10px 0 0"><button class="btn" data-a="${id}">Принять</button><button class="btn ghost" data-d="${id}">Отклонить</button></div></div>`
-      :`<div class="item${first?" fx":""}" data-o="${id}" style="--i:${n}"><div class="av sm">${esc((c.title||"?")[0]).toUpperCase()}</div><span class="who"><b>${esc(c.title)}</b><small>${c.un?"@"+esc(c.un)+" · ":""}${KIND[c.type]||""}${c.pend?" · ждёт ответа":""}</small></span>${(c.t||0)>(se[id]||0)?'<span class="dot"></span>':""}</div>`}).join("")
+    l.innerHTML=ids.length?ids.map((id,n)=>{const c=v[id];return c.type==="inv"?`<div class="card"><b>${esc(c.title)}</b><br><small>@${esc(c.by||"")} приглашает в группу</small><div class="acts" style="margin:10px 0 0"><button class="btn" data-ia="${esc(id)}">Принять</button><button class="btn ghost" data-ix="${esc(id)}">Отклонить</button></div></div>`:c.type==="req"
+      ?`<div class="card"><b>${esc(c.title)}</b><br><small>хочет начать переписку</small><div class="acts" style="margin:10px 0 0"><button class="btn" data-a="${esc(id)}">Принять</button><button class="btn ghost" data-d="${esc(id)}">Отклонить</button></div></div>`
+      :`<div class="item${first?" fx":""}" data-o="${esc(id)}" style="--i:${n}"><div class="av sm">${esc((c.title||"?")[0]).toUpperCase()}</div><span class="who"><b>${esc(c.title)}</b><small>${c.un?"@"+esc(c.un)+" · ":""}${KIND[c.type]||""}${c.pend?" · ждёт ответа":""}</small></span>${(c.t||0)>(se[id]||0)?'<span class="dot"></span>':""}</div>`}).join("")
       :`<div class="empty">Чатов пока нет.<br>Создай контакт по username.</div>`;
     first=false;
     l.querySelectorAll("[data-ia]").forEach(e=>e.onclick=()=>acceptInv(e.dataset.ia,v[e.dataset.ia]));
@@ -416,13 +418,10 @@ async function doSearch(){
     if(bad&&!ou&&!cid)return r.innerHTML=`<div class="empty">Ошибка доступа к базе (${esc(bad)}). Проверь правила.</div>`;
     let h="",m=null;
     if(ou&&ou!==user.uid){const u=(await get(ref(db,"users/"+ou))).val()||{};h+=`<div class="item"><span><b>${esc(u.name||un)}</b><br><small>@${esc(un)} · человек</small></span><button class="btn" id="rw">Добавить</button></div>`}
-    if(cid){m=(await get(ref(db,`chats/${cid}/meta`))).val()||{};const inn=!!(m.members&&m.members[user.uid]),owner=m.owner===user.uid;
-      // Do not advertise a private channel to users who are not already members.
-      if(m.public||inn||owner)h+=`<div class="item"><span><b>${esc(m.name)}</b><br><small>@${esc(un)} · канал</small></span><button class="btn ${inn||owner?"ghost":""}" id="rj">${inn||owner?"Ты в канале":"Подписаться"}</button></div>`;
-    }
+    if(cid){m=(await get(ref(db,`chats/${cid}/meta`))).val()||{};const inn=m.members&&m.members[user.uid];h+=`<div class="item"><span><b>${esc(m.name)}</b><br><small>@${esc(un)} · канал</small></span><button class="btn ${inn?"ghost":""}" id="rj">${inn?"Ты в канале":"Подписаться"}</button></div>`}
     r.innerHTML=h||`<div class="empty">По @${esc(un)} ничего не нашли.</div>`;
     if($("rw"))$("rw").onclick=()=>newContact(un);
-    if($("rj")&&m.public&&!(m.members&&m.members[user.uid])&&m.owner!==user.uid)$("rj").onclick=async()=>{if(blocked("подписка на каналы"))return;
+    if($("rj")&&!(m.members&&m.members[user.uid]))$("rj").onclick=async()=>{if(blocked("подписка на каналы"))return;
       await update(ref(db),{[`chats/${cid}/meta/members/${user.uid}`]:true,[`userChats/${user.uid}/${cid}`]:{type:"channel",title:m.name,t:Date.now()}});
       note("Ты подписан на канал");doSearch()};
   }catch(e){r.innerHTML=`<div class="empty">Поиск не удался: ${esc(e.code||e.message)}</div>`}
@@ -445,30 +444,28 @@ async function newContact(pre){
     await W(ref(db,`chats/${id}/meta`),{type:"dm",members:{[user.uid]:true,[ou]:true},status:priv?"pending":"ok"});
     await W(uc,{type:"dm",title:other.name||un,t,pend:priv,un});
     await W(ref(db,`userChats/${ou}/${id}`),priv?{type:"req",title:me,t,first:"Привет",un:prof.username}:{type:"dm",title:me,t,un:prof.username});
-    if(!priv)await W(push(ref(db,`chats/${id}/msgs`)),{from:user.uid,text:"Привет",t});
+    await W(push(ref(db,`chats/${id}/msgs`)),{from:user.uid,text:"Привет",t});
     note(priv?"Заявка отправлена":"Контакт добавлен");
   }catch(e){note("Не сохранилось: "+e.message)}
 }
 async function accept(id,c){
   const t=Date.now(),o=id.split("_").find(x=>x!==user.uid);
   await update(ref(db),{[`chats/${id}/meta/status`]:"ok",[`userChats/${user.uid}/${id}`]:{type:"dm",title:c.title,t,un:c.un||""},[`userChats/${o}/${id}/pend`]:false,[`userChats/${o}/${id}/t`]:t});
-  try{await push(ref(db,`chats/${id}/msgs`),{from:o,text:c.first||"Привет",t})}catch(_){}
+  
 }
 async function decline(id){
   const o=id.split("_").find(x=>x!==user.uid);
-  await update(ref(db),{[`userChats/${user.uid}/${id}`]:null,[`userChats/${o}/${id}`]:null,[`chats/${id}/meta`]:null});
+  await update(ref(db),{[`userChats/${user.uid}/${id}`]:null,[`userChats/${o}/${id}`]:null,[`chats/${id}/meta`]:null,[`chats/${id}/msgs`]:null});
 }
 async function newGroup(){if(blocked("создание групп")||!(await needVerify("создать группу")))return;
   const a=await ask("Новая группа",[{label:"Название группы"},{label:"Username первого участника"}],"Создать");if(!a||!a[0])return;
   const un=cleanU(a[1]),m={[user.uid]:true};let inv=null;
   try{
     if(un){const ou=(await get(ref(db,"usernames/"+un))).val();if(!ou)return note("Такого username нет.");inv=ou}
-    const id=push(ref(db,"chats")).key;
-    await W(ref(db,`chats/${id}/meta`),{type:"group",name:a[0],owner:user.uid,members:m});
-    const up={[`userChats/${user.uid}/${id}`]:{type:"group",title:a[0],t:Date.now()}};
+    const id=push(ref(db,"chats")).key,up={[`chats/${id}/meta`]:{type:"group",name:a[0],owner:user.uid,members:m}};
+    Object.keys(m).forEach(u=>up[`userChats/${u}/${id}`]={type:"group",title:a[0],t:Date.now()});
     if(inv)up[`userChats/${inv}/${id}`]={type:"inv",title:a[0],t:Date.now(),by:prof.username};
-    try{await update(ref(db),up)}catch(e){await remove(ref(db,`chats/${id}/meta`)).catch(()=>{});throw e}
-    note("Группа создана");
+    await update(ref(db),up);note("Группа создана");
   }catch(e){note("Не получилось: "+(e.code||e.message))}
 }
 async function newChannel(){if(blocked("создание каналов")||!(await needVerify("создать канал")))return;
@@ -478,9 +475,7 @@ async function newChannel(){if(blocked("создание каналов")||!(awa
   try{
     if((await get(ref(db,"channels/"+un))).exists())return note("Этот username занят.");
     const id=push(ref(db,"chats")).key;
-    await W(ref(db,`chats/${id}/meta`),{type:"channel",name:a[0],username:un,public:a[1],owner:user.uid,members:{[user.uid]:true}});
-    try{await update(ref(db),{["channels/"+un]:id,[`userChats/${user.uid}/${id}`]:{type:"channel",title:a[0],t:Date.now()}})}
-    catch(e){await remove(ref(db,`chats/${id}/meta`)).catch(()=>{});throw e}
+    await update(ref(db),{[`chats/${id}/meta`]:{type:"channel",name:a[0],username:un,public:a[1],owner:user.uid,members:{[user.uid]:true}},["channels/"+un]:id,[`userChats/${user.uid}/${id}`]:{type:"channel",title:a[0],t:Date.now()}});
     note("Канал создан: @"+un);
   }catch(e){note("Не получилось: "+(e.code||e.message))}
 }
@@ -494,7 +489,7 @@ function menu(title,items){return new Promise(res=>{
 const bub=x=>{const t=x.text||"";let m="";
   if(x.type==="img"&&safeImg(x.img))m=`<img class="mi" src="${safeImg(x.img)}" alt="Фото">`;
 
-  return m+(t.length>280?`${esc(t.slice(0,280))}… <a class="lnk more" data-f="${esc(x.k||"")}">Ещё</a>`:esc(t))};
+  return m+(t.length>280?`${esc(t.slice(0,280))}… <a class="lnk more" data-f="${esc(t)}">Ещё</a>`:esc(t))};
 function resizeMax(file,thr=600,max=512){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
   const L=Math.max(im.width,im.height),k=L>thr?max/L:1,w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);URL.revokeObjectURL(im.src);res(c.toDataURL("image/jpeg",.8))};
@@ -513,6 +508,7 @@ async function openChat(id,c){
   $("bk").onclick=()=>go("main");
   if($("ca")){$("ca").onclick=()=>startCall(id,o,c.title,"audio");$("cv").onclick=()=>startCall(id,o,c.title,"video")}
   const own=m.owner===user.uid;
+  const tyRef=ref(db,`chats/${id}/typing/${user.uid}`);let tl=0;
   if($("rn"))$("rn").onclick=async()=>{
     const k=await menu("Контакт",[["ren","Переименовать контакт",1],["del","Удалить чат"]]);
     if(k==="ren"){const a=await ask("Редактирование контакта",[{label:"Имя контакта",value:c.title}],"Сохранить");if(a&&a[0]){c.title=a[0];$("ct").textContent=a[0];update(ref(db,`userChats/${user.uid}/${id}`),{title:a[0]}).catch(e=>note("Не сохранилось: "+(e.code||e.message)))}}
@@ -550,23 +546,22 @@ async function openChat(id,c){
     try{const up={[`userChats/${user.uid}/${id}/t`]:t};if(o&&(await get(ref(db,`userChats/${o}/${id}`))).exists())up[`userChats/${o}/${id}/t`]=t;await update(ref(db),up)}catch(_){}
   };
   const sendIt=async()=>{const i=$("mt"),x=i.value.trim();if(!x)return;if(lim()&&!dm){note("Аккаунт приостановлен: писать сюда нельзя.");return}i.value="";try{await post({text:x.slice(0,2000)})}catch(e){i.value=x;note("Не отправилось: "+e.message)}};
-  if(can){$("sd").onclick=sendIt;$("mt").onkeydown=e=>{if(e.key==="Enter")sendIt()};
+  if(can){if(dm){$("mt").addEventListener("input",()=>{const n=Date.now();if(n-tl>3000){tl=n;set(tyRef,n).catch(()=>{})}});onDisconnect(tyRef).remove().catch(()=>{})}$("sd").onclick=sendIt;$("mt").onkeydown=e=>{if(e.key==="Enter")sendIt()};
     $("at2").onclick=()=>$("fl").click();
     $("fl").onchange=async()=>{
       const f=$("fl").files[0];$("fl").value="";if(!f)return;
       if(lim()&&!dm)return note("Аккаунт приостановлен: писать сюда нельзя.");
-      if(!/^image\/(jpeg|png|webp|gif)$/i.test(f.type))return note("Поддерживаются только изображения JPEG, PNG, WebP и GIF.");
-      if(f.size>8*1024*1024)return note("Размер изображения не должен превышать 8 МБ.");
       try{
-        await post({type:"img",img:await resizeMax(f)});
+        if(f.type.startsWith("image/"))await post({type:"img",img:await resizeMax(f)});
+        else note("Можно отправлять только фото.");
       }catch(e){note("Не отправилось: "+(e.code||e.message))}
     };
   }
-  let n0=-1,cache=[];const g=m.type==="group",names={},fullTextByKey={};
+  let n0=-1,rt=0,cache=[];const g=m.type==="group",names={};
   const render=()=>{
-    const b=$("ms");if(!b)return;const a=cache,near=n0<0||b.scrollHeight-b.scrollTop-b.clientHeight<150;Object.keys(fullTextByKey).forEach(k=>delete fullTextByKey[k]);a.forEach(x=>{if(x&&x.k)fullTextByKey[x.k]=String(x.text||"")});
-    b.innerHTML=a.length?a.map((x,i)=>x.from==="system"?`<div class="sys">${esc(x.text)}</div>`:`<div class="bub ${x.from===user.uid?"me":""}${n0>=0&&i>=n0?" new":""}" data-k="${x.k}" data-u="${esc(x.from)}">${g&&x.from!==user.uid?`<span class="snd">${esc(names[x.from]||"…")}</span>`:""}${bub(x)}<span class="tm">${new Date(x.t).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</span></div>`).join(""):`<div class="empty">Сообщений пока нет.</div>`;
-    b.querySelectorAll(".more").forEach(a=>a.onclick=()=>{a.parentNode.textContent=fullTextByKey[a.dataset.f]||""});
+    const b=$("ms");if(!b)return;const a=cache,near=n0<0||b.scrollHeight-b.scrollTop-b.clientHeight<150;
+    b.innerHTML=a.length?a.map((x,i)=>x.from==="system"?`<div class="sys">${esc(x.text)}</div>`:`<div class="bub ${x.from===user.uid?"me":""}${n0>=0&&i>=n0?" new":""}" data-k="${esc(x.k)}" data-u="${esc(x.from)}">${g&&x.from!==user.uid?`<span class="snd">${esc(names[x.from]||"…")}</span>`:""}${bub(x)}<span class="tm">${new Date(x.t).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}${dm&&x.from===user.uid?(rt>=x.t?" ✓✓":" ✓"):""}</span></div>`).join(""):`<div class="empty">Сообщений пока нет.</div>`;
+    b.querySelectorAll(".more").forEach(a=>a.onclick=()=>{a.parentNode.textContent=a.dataset.f});
     n0=a.length;if(near)b.scrollTop=1e9;
     if(g)[...new Set(a.map(x=>x.from))].filter(f=>f!=="system"&&f!==user.uid&&!(f in names)).forEach(f=>{names[f]="";get(ref(db,"users/"+f)).then(s=>{names[f]=(s.val()||{}).name||"?";render()}).catch(()=>{})});
   };
@@ -580,15 +575,25 @@ async function openChat(id,c){
     if(k==="view"){const d=document.createElement("div");d.id="dlg";d.innerHTML=`<img src="${img.src}" style="max-width:100%;max-height:90%;border-radius:12px">`;d.onclick=()=>d.remove();document.body.appendChild(d)}
     if(k==="del")remove(ref(db,`chats/${id}/msgs/${bb.dataset.k}`)).catch(er=>note("Не удалилось: "+(er.code||er.message)));
   };
+  let lr=0;const rdRef=ref(db,`chats/${id}/read/${user.uid}`);
+  const markRead=()=>{if(!dm||document.hidden||Date.now()-lr<2000)return;lr=Date.now();set(rdRef,Date.now()).catch(()=>{})};
+  document.addEventListener("visibilitychange",markRead);
   const u1=onValue(query(ref(db,`chats/${id}/msgs`),limitToLast(200)),sn=>{
-    cache=Object.entries(sn.val()||{}).map(([k,v])=>({...v,k})).sort((x,y)=>x.t-y.t);render()},er=>note("Нет доступа к сообщениям: "+(er.code||er.message)));
-  let u2=()=>{};
-  if(o)u2=onValue(ref(db,"presence/"+o),sn=>{const v=sn.val(),e=$("on");if(!e)return;const on=!!v&&Date.now()-v<18e4;e.textContent=on?"онлайн":"офлайн";e.classList.toggle("onl",on)});
-  unsub=()=>{u1();u2();markSeen(id)};
+    cache=Object.entries(sn.val()||{}).map(([k,v])=>({...v,k})).sort((x,y)=>x.t-y.t);render();markRead()},er=>note("Нет доступа к сообщениям: "+(er.code||er.message)));
+  let u2=()=>{},u3=()=>{},u4=()=>{},tp=0,tpT=null,onl=false;
+  const paint=()=>{const e=$("on");if(!e)return;const ty=Date.now()-tp<5000;e.textContent=ty?"печатает…":(onl?"онлайн":"офлайн");e.classList.toggle("onl",onl||ty)};
+  if(o){
+    u2=onValue(ref(db,"presence/"+o),sn=>{const v=sn.val();onl=!!v&&Date.now()-v<18e4;paint()});
+    if(dm){
+      u3=onValue(ref(db,`chats/${id}/typing/${o}`),sn=>{tp=sn.val()||0;paint();clearTimeout(tpT);tpT=setTimeout(paint,5200)},()=>{});
+      u4=onValue(ref(db,`chats/${id}/read/${o}`),sn=>{rt=sn.val()||0;render()},()=>{});
+    }
+  }
+  unsub=()=>{u1();u2();u3();u4();clearTimeout(tpT);document.removeEventListener("visibilitychange",markRead);if(dm)remove(tyRef).catch(()=>{});markSeen(id)};
 }
 
 /* ---------- звонки: WebRTC напрямую между устройствами, без записи ---------- */
-const STUN=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
+const STUN=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun2.l.google.com:19302","stun:global.stun.twilio.com:3478"]}];
 const TURN=[]; // для сложных сетей добавь: {urls:"turn:твой-сервер:3478",username:"…",credential:"…"}
 const ic=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const MIC='<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4"/>',VID='<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',OFF='<path d="M1 1l22 22"/>';
@@ -627,15 +632,37 @@ function callUI(){
 function mkPc(c){
   const pc=new RTCPeerConnection({iceServers:[...STUN,...TURN]});c.pc=pc;c.remote=new MediaStream();
   c.local.getTracks().forEach(t=>pc.addTrack(t,c.local));
+  const ctl=ch=>{c.ch=ch;ch.onmessage=e=>{if(e.data==="bye")finish(c,"Звонок завершён",true)}};
+  if(c.role==="caller")ctl(pc.createDataChannel("ctl"));else pc.ondatachannel=e=>ctl(e.channel);
   pc.ontrack=e=>{if(!c.remote.getTracks().includes(e.track))c.remote.addTrack(e.track);const r=$("rv");if(r&&r.srcObject!==c.remote)r.srcObject=c.remote};
-  pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`callIce/${c.callee}/${c.role}`),e.candidate.toJSON()).catch(()=>{})};
+  pc.onicecandidate=e=>{if(!e.candidate)return;const j=e.candidate.toJSON();if(c.outq)c.outq.push(j);else push(ref(db,`callIce/${c.callee}/${c.role}`),j).catch(()=>{})};
   pc.onconnectionstatechange=()=>{
-    const s=pc.connectionState;clearTimeout(c.dc);
+    const s=pc.connectionState;clearTimeout(c.dc);clearTimeout(c.rt);
     if(s==="connected")goLive(c);
-    if(s==="disconnected")c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна")},8000);
-    if(s==="failed")finish(c,"Не удалось соединиться. Возможно, нужен TURN-сервер.");
+    if(s==="failed"&&c.state!=="live")return finish(c,"Не удалось соединиться. Возможно, нужен TURN-сервер.");
+    if((s==="disconnected"||s==="failed")&&c.state==="live"){
+      c.rt=setTimeout(()=>{if(call!==c||pc.connectionState==="connected")return;if(c.role==="caller")restart(c);else update(ref(db,"calls/"+c.callee),{rs:Date.now()}).catch(()=>{})},s==="failed"?0:3000);
+      c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна ("+pc.connectionState+")")},s==="failed"?25000:30000);
+    }
   };
   return pc;
+}
+async function restart(c){
+  if(call!==c||c.role!=="caller"||c.rs||c.state!=="live")return;c.rs=true;
+  try{
+    c.n=(c.n||0)+1;c.pc.restartIce();
+    const o=await c.pc.createOffer({iceRestart:true});await c.pc.setLocalDescription(o);
+    await update(ref(db,"calls/"+c.callee),{offer2:{n:c.n,type:o.type,sdp:o.sdp}});
+  }catch(_){}
+  setTimeout(()=>{c.rs=false;if(call===c&&c.state==="live"&&c.pc.connectionState!=="connected")restart(c)},8000);
+}
+async function answer2(c,o){
+  c.n=o.n;
+  try{
+    await c.pc.setRemoteDescription({type:o.type,sdp:o.sdp});
+    const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);
+    await update(ref(db,"calls/"+c.callee),{answer2:{n:o.n,type:a.type,sdp:a.sdp}});
+  }catch(_){}
 }
 function watchIce(c){
   const other=c.role==="caller"?"callee":"caller";
@@ -646,6 +673,8 @@ async function flushIce(c){const q=c.pend||[];c.pend=[];for(const v of q)try{awa
 function goLive(c){
   if(call!==c||c.state==="live")return;
   c.state="live";c.t0=Date.now();ring(0);clearTimeout(c.ringT);
+  onDisconnect(ref(db,"calls/"+c.callee)).cancel().catch(()=>{});onDisconnect(ref(db,"callIce/"+c.callee)).cancel().catch(()=>{});
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>c.wl=w).catch(()=>{})}catch(_){}
   c.tick=setInterval(()=>{const s=$("cs");if(s&&call===c)s.textContent=fmt(c)},1000);callUI();
 }
 function finish(c,msg,remote){
@@ -653,8 +682,10 @@ function finish(c,msg,remote){
   clearTimeout(c.ringT);clearTimeout(c.dc);clearInterval(c.tick);ring(0);
   try{c.offCall&&c.offCall()}catch(_){}try{c.offIce&&c.offIce()}catch(_){}
   try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}
-  try{c.pc&&c.pc.close()}catch(_){}
-  if(!remote&&db){const cr=ref(db,"calls/"+c.callee);remove(cr).catch(()=>{});remove(ref(db,"callIce/"+c.callee)).catch(()=>{});onDisconnect(cr).cancel().catch(()=>{})}
+  try{if(!remote&&c.ch&&c.ch.readyState==="open")c.ch.send("bye")}catch(_){}
+  try{c.wl&&c.wl.release()}catch(_){}
+  const pc0=c.pc;setTimeout(()=>{try{pc0&&pc0.close()}catch(_){}},400);
+  if(!remote&&db){update(ref(db),{["calls/"+c.callee]:null,["callIce/"+c.callee]:null}).catch(()=>{});onDisconnect(ref(db,"calls/"+c.callee)).cancel().catch(()=>{});onDisconnect(ref(db,"callIce/"+c.callee)).cancel().catch(()=>{})}
   if(c.role==="caller"&&user&&db)push(ref(db,`chats/${c.chat}/msgs`),{from:user.uid,t:Date.now(),text:c.t0?"📞 Звонок · "+fmt(c):"📞 Звонок без ответа"}).catch(()=>{});
   callUI();if(msg)note(msg);
 }
@@ -662,21 +693,23 @@ async function startCall(chat,to,name,kind){
   if(blocked("звонки"))return;
   if(call)return note("Ты уже в звонке.");
   if(!window.RTCPeerConnection||!navigator.mediaDevices)return note("Браузер не поддерживает звонки. Нужен https.");
-  try{const ex=(await get(ref(db,"calls/"+to))).val();if(ex&&Date.now()-ex.t<60000)return note("Абонент сейчас занят.")}catch(_){}
+  try{const ex=(await get(ref(db,"calls/"+to))).val();if(ex&&Date.now()-ex.t<60000)return note("Абонент сейчас занят.")}catch(e){if(/permission/i.test(e.code||e.message))return note("Абонент сейчас занят.")}
   let local;try{local=await media(kind)}catch(_){return}
   if(call){local.getTracks().forEach(t=>t.stop());return}
-  const c=call={role:"caller",callee:to,chat,kind,name,local,state:"out"};mountCall(c);
+  const c=call={role:"caller",callee:to,chat,kind,name,local,state:"out",outq:[]};mountCall(c);
   try{
-    await remove(ref(db,"callIce/"+to)).catch(()=>{});
     const pc=mkPc(c),offer=await pc.createOffer();await pc.setLocalDescription(offer);
     const cr=ref(db,"calls/"+to);
     await set(cr,{from:user.uid,name:prof.name||prof.username||"",chat,kind,t:Date.now(),offer:{type:offer.type,sdp:offer.sdp}});
-    onDisconnect(cr).remove();onDisconnect(ref(db,"callIce/"+to)).remove();
+    onDisconnect(ref(db,"callIce/"+to)).remove();onDisconnect(cr).remove();
+    const q=c.outq;c.outq=null;q.forEach(j=>push(ref(db,"callIce/"+to+"/caller"),j).catch(()=>{}));
     watchIce(c);
     c.offCall=onValue(cr,async sn=>{
       const v=sn.val();if(call!==c)return;
-      if(!v)return finish(c,c.state==="live"?"Звонок завершён":"Вызов отклонён",true);
+      if(!v){if(c.state==="live")return;return finish(c,"Вызов отклонён",true)}
       if(v.answer&&!pc.remoteDescription){await pc.setRemoteDescription(v.answer);await flushIce(c);if(c.state==="out"){c.state="conn";callUI()}}
+      if(v.answer2&&v.answer2.n===c.n&&v.answer2.n>(c.an||0)){c.an=v.answer2.n;try{await pc.setRemoteDescription({type:v.answer2.type,sdp:v.answer2.sdp})}catch(_){}}
+      if(v.rs&&v.rs!==c.lastRs){c.lastRs=v.rs;restart(c)}
     },()=>finish(c,"Нет доступа к звонкам: проверь правила базы."));
     c.ringT=setTimeout(()=>{if(call===c&&c.state==="out")finish(c,"Нет ответа")},45000);
   }catch(e){finish(c,"Не удалось позвонить: "+(e.code||e.message))}
@@ -689,7 +722,7 @@ async function answerCall(c){
     const pc=mkPc(c);await pc.setRemoteDescription(c.offer);
     const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
     watchIce(c);const cr=ref(db,"calls/"+user.uid);
-    await update(cr,{answer:{type:ans.type,sdp:ans.sdp}});onDisconnect(cr).remove();
+    await update(cr,{answer:{type:ans.type,sdp:ans.sdp}});onDisconnect(ref(db,"callIce/"+user.uid)).remove();onDisconnect(cr).remove();
     c.state="conn";callUI();
   }catch(e){finish(c,"Не удалось принять: "+(e.code||e.message))}
 }
@@ -706,7 +739,7 @@ function watchCalls(){
   if(inWatch)inWatch();
   inWatch=onValue(ref(db,"calls/"+user.uid),async sn=>{
     const v=sn.val(),me=user.uid;
-    if(call&&call.role==="callee")return v?undefined:finish(call,call.state==="live"?"Звонок завершён":"Звонок отменён",true);
+    if(call&&call.role==="callee"){if(!v&&call.state!=="live")finish(call,"Звонок отменён",true);else if(v&&v.offer2&&v.offer2.n>(call.n||0)&&call.pc)answer2(call,v.offer2);return}
     if(!v||v.from===me||!v.offer)return;
     if(call||Date.now()-v.t>12e4)return remove(ref(db,"calls/"+me)).catch(()=>{});
     try{const m=(await get(ref(db,`chats/${v.chat}/meta`))).val()||{};if(!(m.members&&m.members[v.from]&&m.members[me]))return remove(ref(db,"calls/"+me)).catch(()=>{})}catch(_){return}
@@ -725,28 +758,21 @@ $("call").onclick=e=>{
   if(a==="cam"){c.camOff=!c.camOff;c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);callUI()}
   if(a==="flip")flipCam(c);
 };
-addEventListener("pagehide",()=>{if(call)finish(call,"")});
+addEventListener("pagehide",e=>{if(call&&!e.persisted)finish(call,"")});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&call&&call.state==="live")try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>call.wl=w).catch(()=>{})}catch(_){}});
 
 /* ---------- профиль ---------- */
 function resize(file,w,h){return new Promise((res,rej)=>{
-  const im=new Image(),url=URL.createObjectURL(file);
-  im.onload=()=>{
-    try{
-      const c=document.createElement("canvas");c.width=w;c.height=h;
-      const k=Math.max(w/im.width,h/im.height),dw=im.width*k,dh=im.height*k;
-      c.getContext("2d").drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
-      res(c.toDataURL("image/jpeg",.75));
-    }catch(e){rej(e)}finally{URL.revokeObjectURL(url)}
-  };
-  im.onerror=e=>{URL.revokeObjectURL(url);rej(e)};im.src=url})}
+  const im=new Image();im.onload=()=>{
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    const k=Math.max(w/im.width,h/im.height),dw=im.width*k,dh=im.height*k;
+    c.getContext("2d").drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);res(c.toDataURL("image/jpeg",.75))};
+  im.onerror=rej;im.src=URL.createObjectURL(file)})}
 function pick(w,h,key){
   const i=document.createElement("input");i.type="file";i.accept="image/*";
   i.onchange=async()=>{
     if(!i.files[0])return;
-    const f=i.files[0];
-    if(!/^image\/(jpeg|png|webp|gif)$/i.test(f.type))return note("Поддерживаются только JPEG, PNG, WebP и GIF.");
-    if(f.size>8*1024*1024)return note("Размер изображения не должен превышать 8 МБ.");
-    try{const d=await resize(f,w,h);prof[key]=d;await update(ref(db,`users/${user.uid}`),{[key]:d});vProfile()}
+    try{const d=await resize(i.files[0],w,h);prof[key]=d;await update(ref(db,`users/${user.uid}`),{[key]:d});vProfile()}
     catch(e){note("Не получилось загрузить картинку.")}
   };i.click();
 }
@@ -820,6 +846,7 @@ async function delAcc(){
     await user.delete();note("Аккаунт удалён");
   }catch(e){note(/invalid-credential|wrong-password/.test(e.code||"")?"Неверный пароль.":ERR[e.code]||"Не получилось: "+(e.code||e.message))}
 }
+const SITE="https://astreon-as.github.io/Svoi/site.html";
 const T=(t,a,k,c)=>({t,a,k:k||[],c});
 const SUP=[
  T("Аккаунт и вход","Всё про вход и аккаунт.",["аккаунт","вход"],[
@@ -830,8 +857,8 @@ const SUP=[
   T("Как удалить аккаунт","Настройки → «Удалить аккаунт», затем введи пароль. Удаление необратимо.",["удалить аккаунт","удаление"])]),
  T("Блокировка и апелляция","Если ты получил ограничение, здесь объяснено, что оно значит.",["блок","огранич","бан"],[
   T("Меня приостановили","При приостановке нельзя добавлять контакты, писать в группы и каналы, менять профиль. Чаты с твоими контактами работают. Срок виден в «Главном».",["приостанов"]),
-  T("Меня заблокировали","Блокировка — полный запрет входа. Если это ошибка, подай апелляцию.",["заблокир"]),
-  T("Как подать апелляцию","Апелляцию можно подать письмом на почту поддержки (адрес указан в политике конфиденциальности).",["апелляц","обжаловать"],[
+  T("Меня заблокировали","Блокировка — полный запрет входа. Если это ошибка, подай апелляцию на сайте: "+SITE+" ",["заблокир"]),
+  T("Как подать апелляцию","Апелляцию можно подать через форму на сайте: "+SITE+" . Войди там своим аккаунтом, выбери тему «Апелляция», и ответ придёт в тот же чат.",["апелляц","обжаловать"],[
    T("Что написать в апелляции","Укажи свой @username, почту аккаунта и объясни, почему ограничение ошибочно.",["что написать"]),
    T("Сколько ждать ответа","Ответ обычно приходит в течение нескольких дней.",["сколько ждать","срок"])])]),
  T("Чаты и контакты","Общение, сообщения и фото.",["чат","контакт"],[
@@ -847,11 +874,12 @@ const SUP=[
  T("Приватность","Что с твоими данными.",["приватность","данные","безопасность"],[
   T("Какие данные хранятся","Почта или телефон, username, имя, аватар, баннер и сообщения. Подробнее в политике конфиденциальности.",["какие данные"]),
   T("Есть ли шифрование","Сквозного шифрования пока нет. Не отправляй пароли и платёжные данные.",["шифров"]),
-  T("Как пожаловаться на человека","Кнопки жалобы пока нет. Напиши на почту поддержки, укажи @username и опиши ситуацию.",["пожаловаться","жалоба","спам"])]),
+  T("Как пожаловаться на человека","Кнопки жалобы пока нет. Напиши нам через форму на сайте: "+SITE+" (тема «Вопрос»), укажи @username и опиши ситуацию.",["пожаловаться","жалоба","спам"])]),
  T("Внешний вид","Оформление приложения.",["внешний","оформление"],[
   T("Тема и цвет","Настройки → «Тема» и «Акцентный цвет».",["тема","цвет"]),
   T("Неон","Настройки → переключатель «Неон».",["неон"]),
-  T("Порядок вкладок","Настройки → «Порядок вкладок» и «Управление» (левая или правая рука).",["вкладк","рука"])])
+  T("Порядок вкладок","Настройки → «Порядок вкладок» и «Управление» (левая или правая рука).",["вкладк","рука"])]),
+ T("Связаться с командой","Если автоответ не помог, напиши нам через форму на сайте: "+SITE+" . Войди своим аккаунтом, выбери тему и отправь сообщение. Ответ придёт туда же.",["связаться","команда","оператор","человек","сайт"])
 ];
 const supFlat=[];(function w(l,p){l.forEach((x,i)=>{x.n=(p?p+".":"")+(i+1);supFlat.push(x);if(x.c)w(x.c,x.n)})})(SUP,"");
 const supList=(l,intro)=>intro+"\n\n"+l.map(x=>x.n+"  "+x.t).join("\n")+"\n\nНапиши номер или слово из вопроса. 0 — главное меню.";
@@ -860,13 +888,13 @@ function supReply(q){
   if(["0","меню","привет","помощь","start","/start"].includes(raw))return supList(SUP,"Главное меню. Выбери тему:");
   let nd=supFlat.find(x=>x.n===num);
   if(!nd){let best=0;supFlat.forEach(x=>x.k.forEach(k=>{if(raw.includes(k)&&k.length>best){best=k.length;nd=x}}))}
-  if(!nd)return supList(SUP,"Не понял ваш запрос 🤔 Вот что я умею. Напиши номер пункта или слово, например: пароль, апелляция, удалить.");
+  if(!nd)return supList(SUP,"Не понял ваш запрос 🤔 Вот что я умею. Напиши номер пункта или слово, например: пароль, апелляция, удалить. Если не нашёл ответ, пиши команде: "+SITE+" ");
   return nd.n+". "+nd.t+"\n"+nd.a+(nd.c?"\n\n"+nd.c.map(x=>x.n+"  "+x.t).join("\n")+"\n\nНапиши номер пункта. 0 — главное меню.":"\n\n0 — главное меню.");
 }
 function vSupport(){
   $("nav").classList.add("hide");
   $("view").innerHTML=`<div class="chat"><div class="top2"><button class="btn ghost" id="bk" aria-label="Назад">←</button><div class="who"><b>Поддержка</b><small>Автоматические ответы</small></div></div><div id="ms" class="msgs"></div><div class="comp"><input id="mt" type="text" placeholder="Номер пункта или вопрос"><button class="btn" id="sd">Отправить</button></div></div>`;
-  const b=$("ms"),add=(t,me)=>{const d=document.createElement("div");d.className="bub pre"+(me?" me":"");d.textContent=t;b.appendChild(d);b.scrollTop=1e9};
+  const b=$("ms"),add=(t,me)=>{const d=document.createElement("div");d.className="bub pre"+(me?" me":"");t.split(SITE).forEach((s,i)=>{if(i){const a=document.createElement("a");a.href=SITE;a.target="_blank";a.rel="noopener";a.className="lnk";a.textContent=SITE;d.appendChild(a)}d.appendChild(document.createTextNode(s))});b.appendChild(d);b.scrollTop=1e9};
   add(supList(SUP,"Привет! Я автоматическая поддержка. Выбери тему:"));
   const send=()=>{const i=$("mt"),x=i.value.trim();if(!x)return;i.value="";add(x,1);setTimeout(()=>add(supReply(x)),250)};
   $("sd").onclick=send;$("mt").onkeydown=e=>{if(e.key==="Enter")send()};$("bk").onclick=()=>go("settings");
@@ -912,11 +940,10 @@ function accMenu(){
 }
 
 /* ---------- админка ---------- */
-const isAdm=async u=>{const v=(await get(ref(db,"admins/"+u))).val();return v===true};
+const isAdm=async u=>{const v=(await get(ref(db,"admins/"+u))).val();return v===true||v==="true"};
 async function modAct(kind){
-  const un=cleanU($("mu").value),rawDays=$("md").value.trim(),days=rawDays===""?0:Number(rawDays);
+  const un=cleanU($("mu").value),days=parseFloat($("md").value);
   if(!un)return note("Введи username.");
-  if(rawDays!==""&&(!Number.isFinite(days)||days<=0||days>36500))return note("Укажи срок в днях: положительное число не больше 36500, либо оставь поле пустым для бессрочного ограничения.");
   try{
     const uid=(await get(ref(db,"usernames/"+un))).val();
     if(!uid)return note("Такого username нет.");

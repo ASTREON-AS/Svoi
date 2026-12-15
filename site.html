@@ -72,14 +72,15 @@ foot{display:block}
 .foot{margin-top:40px;color:var(--mut);font-size:14px;text-align:center}
 #boot{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
 </style>
+<script>try{if(top!==self)top.location=self.location}catch(e){document.documentElement.style.display="none"}</script>
 </head>
 <body>
 <div id="boot"><div><div class="logo">svoi<i>.</i></div><p>Загрузка…</p></div></div>
 <script>
-window.__fail=function(m){var b=document.getElementById("boot");if(!b)return;var d=document.createElement("div"),h=document.createElement("b"),s=document.createElement("small");h.textContent="Не удалось запустить страницу";s.textContent=String(m||"Ошибка загрузки");d.append(h,document.createElement("br"),s);b.replaceChildren(d)};
+window.__fail=function(m){var b=document.getElementById("boot");if(b)b.innerHTML="<div><b>Не удалось запустить страницу</b><br><small>"+String(m).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})+"</small></div>"};
 addEventListener("error",function(e){window.__fail(String(e.message||e))});
 addEventListener("unhandledrejection",function(e){window.__fail(String(e.reason&&e.reason.message||e.reason))});
-setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Долго грузится. Проверьте интернет-соединение. Если не помогло, перезагрузите страницу.</small>")},6000);
+setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Плохое соединение с интернетом. Подождите ещё секунд 20. Если страница так и не загрузилась, попробуйте перезагрузить страницу.</small>")},6000);
 </script>
 
 <div id="page" class="hide">
@@ -128,7 +129,7 @@ function note(m,ms=3500){const n=document.createElement("div");n.className="toas
 const COLORS=[["Белый","#ffffff"],["Чёрный","#111111"],["Лайм","#b6ff3b"],["Зелёный","#22c55e"],["Бирюзовый","#22d3ee"],["Синий","#3b82f6"],["Фиолетовый","#8b5cf6"],["Розовый","#ec4899"],["Красный","#ef4444"],["Оранжевый","#f97316"],["Жёлтый","#facc15"]];
 const DEF={theme:"dark",accent:"#ffffff",neon:false,hand:"both",tabs:["main","profile","settings"],animOn:false,anim:{}};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem("svoi")||"{}")}}catch(_){S={...DEF}}
-let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,awStatus=null,admUn=[],admOpen=false,IDX={},supportStatus="open",supportStatusUn=null,supportKindLocked=false;
+let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,admUn=[],admOpen=false,IDX={};
 const allowed=()=>COLORS.filter(c=>S.theme==="dark"?c[1]!=="#111111":c[1]!=="#ffffff");
 function onColor(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#000":"#fff"}
 function applyTheme(){
@@ -172,7 +173,7 @@ function watch(uid,box,mine){
   },()=>{box.innerHTML=`<div class="empty">Нет доступа к чату. Проверь правила базы.</div>`});
 }
 function drawHelp(){
-  const el=$("help");if(uw){uw();uw=null}if(supportStatusUn){supportStatusUn();supportStatusUn=null}
+  const el=$("help");if(uw){uw();uw=null}
   if(!user){
     el.innerHTML=`<h2>Связь с нами</h2><p class="sub">Апелляции, сотрудничество и вопросы. Войди аккаунтом Svoi, чтобы написать нам напрямую.</p>
     <div class="card"><input id="em" type="email" placeholder="Почта" autocomplete="email"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password"><div id="err" class="err"></div>
@@ -186,58 +187,29 @@ function drawHelp(){
       try{await sendPasswordResetEmail(auth,e);note("Письмо для сброса пароля отправлено")}catch(x){$("err").textContent=ERR[x.code]||"Не получилось: "+(x.code||x.message)}};
     return;
   }
-  supportStatus="open";supportKindLocked=false;
   const warn=mod&&mod.until>Date.now()?`<div class="warn">${mod.status==="banned"?"Твой аккаунт заблокирован":"Твой аккаунт приостановлен"}${mod.until>9e12?"":" до "+new Date(mod.until).toLocaleString("ru")}. Если это ошибка, подай апелляцию ниже.</div>`:"";
   el.innerHTML=`<h2>Связь с нами</h2><p class="sub">Ты вошёл как @${esc(prof.username||"…")}. Выбери тему и напиши нам, ответ придёт сюда же.</p>${warn}
   <div class="card"><div class="mini" style="margin:0">${Object.keys(HINT).map(k=>`<button data-k="${k}" class="${k===kind?"on":""}">${k}</button>`).join("")}</div>
-  <p id="supportClosed" class="warn hide">Обращение закрыто. Отправка сообщений отключена.</p>
   <div id="th" class="thread"></div>
   <div class="comp"><textarea id="tx" rows="3" placeholder="${esc(HINT[kind])}"></textarea><button class="btn" id="snd">Отправить</button></div></div>${contact()}`;
-  const tx=$("tx"),snd=$("snd");
-  const syncTicket=ticket=>{
-    supportStatus=ticket&&ticket.status==="closed"?"closed":"open";
-    if(ticket&&ticket.kind&&HINT[ticket.kind]){kind=ticket.kind;supportKindLocked=true}
-    $("supportClosed").classList.toggle("hide",supportStatus!=="closed");
-    tx.disabled=supportStatus==="closed";snd.disabled=supportStatus==="closed";
-    el.querySelectorAll("[data-k]").forEach(b=>{
-      b.disabled=supportKindLocked||supportStatus==="closed";
-      b.classList.toggle("on",b.dataset.k===kind);
-    });
-    tx.placeholder=HINT[kind];
-  };
-  supportStatusUn=onValue(ref(db,"supportIdx/"+user.uid),sn=>syncTicket(sn.val()||{}),()=>note("Не удалось проверить статус обращения."));
-  const fill=()=>{if(kind==="Апелляция"&&!tx.value.trim())tx.value=`Username: @${prof.username||""}\nПочта: ${user.email||""}\nПочему ограничение ошибочно: `};
+  const tx=$("tx"),fill=()=>{if(kind==="Апелляция"&&!tx.value.trim())tx.value=`Username: @${prof.username||""}\nПочта: ${user.email||""}\nПочему ограничение ошибочно: `};
   fill();
   el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
-    if(supportKindLocked||supportStatus==="closed")return;
     if(kind==="Апелляция"&&tx.value.trim().startsWith("Username: @")&&tx.value.endsWith("ошибочно: "))tx.value="";
-    kind=b.dataset.k;el.querySelectorAll("[data-k]").forEach(x=>{x.classList.toggle("on",x===b);x.disabled=true===supportKindLocked});tx.placeholder=HINT[kind];fill();
-  });
+    kind=b.dataset.k;el.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x===b));tx.placeholder=HINT[kind];fill()});
   uw=watch(user.uid,$("th"),"user");
   const send=async()=>{
-    const x=tx.value.trim();if(!x)return;
-    if(supportStatus==="closed"){note("Обращение закрыто. Отправка сообщений недоступна.");return}
-    tx.disabled=true;snd.disabled=true;
-    const t=Date.now();
+    const x=tx.value.trim();if(!x)return;tx.value="";const t=Date.now();
     try{
-      const meta=(await get(ref(db,"supportIdx/"+user.uid))).val()||{};
-      if(meta.status==="closed"){syncTicket(meta);note("Обращение уже закрыто.");return}
-      if(meta.kind&&HINT[meta.kind])kind=meta.kind;
-      await update(ref(db,"supportIdx/"+user.uid),{
-        uid:user.uid,name:prof.name||"",username:prof.username||"",email:user.email||"",
-        kind:meta.kind||kind,last:x.slice(0,80),t,unread:true
-      });
-      supportKindLocked=true;
-      el.querySelectorAll("[data-k]").forEach(b=>b.disabled=true);
       await push(ref(db,`support/${user.uid}/msgs`),{from:"user",by:user.uid,text:x.slice(0,2000),t});
-      tx.value="";
-    }catch(e){note("Не отправилось: "+(e.code||e.message))}
-    finally{tx.disabled=supportStatus==="closed";snd.disabled=supportStatus==="closed"}
+      await update(ref(db,"supportIdx/"+user.uid),{uid:user.uid,name:prof.name||"",username:prof.username||"",email:user.email||"",kind,last:x.slice(0,80),t,status:"open",unread:true});
+    }catch(e){tx.value=x;note("Не отправилось: "+(e.code||e.message))}
   };
-  snd.onclick=send;
+  $("snd").onclick=send;
 }
+
 /* ---------- панель команды (только админам) ---------- */
-function cleanAdm(){if(aw){aw();aw=null}if(awStatus){awStatus();awStatus=null}if(admUn.length){admUn.forEach(f=>f());admUn=[]}const b=$("ab");if(b)b.innerHTML=""}
+function cleanAdm(){if(aw){aw();aw=null}if(admUn.length){admUn.forEach(f=>f());admUn=[]}const b=$("ab");if(b)b.innerHTML=""}
 function drawAdmin(){
   const el=$("adm");cleanAdm();
   if(!isAdmin){el.innerHTML="";return}
@@ -269,41 +241,21 @@ function openAdm(){
   },()=>{const l=$("tl");if(l)l.innerHTML=`<div class="empty">Нет доступа. Проверь правила базы.</div>`}));
 }
 function openThread(uid){
-  const x=IDX[uid]||{};
-  if(aw){aw();aw=null}if(awStatus){awStatus();awStatus=null}
+  const x=IDX[uid]||{};if(aw){aw();aw=null}
   $("tv").innerHTML=`<div class="card"><div class="row" style="padding:0"><span><b>${esc(x.name||x.username||"Без имени")}</b><br><small>@${esc(x.username||"?")} · ${esc(x.email||"")} · ${esc(x.kind||"")}</small></span><button class="btn ghost sm" id="tc">${x.status==="closed"?"Открыть снова":"Закрыть"}</button></div>
-  <p id="adminClosed" class="warn ${x.status==="closed"?"":"hide"}">Обращение закрыто. Отправка сообщений отключена.</p>
-  <div id="ath" class="thread"></div><div class="comp"><textarea id="atx" rows="2" ${x.status==="closed"?"disabled":""} placeholder="Ответ"></textarea><button class="btn" id="asd" ${x.status==="closed"?"disabled":""}>Ответить</button></div></div>`;
-  const sync=closed=>{
-    const input=$("atx"),send=$("asd"),btn=$("tc"),hint=$("adminClosed");
-    if(input)input.disabled=closed;if(send)send.disabled=closed;
-    if(btn)btn.textContent=closed?"Открыть снова":"Закрыть";
-    if(hint)hint.classList.toggle("hide",!closed);
-  };
+  <div id="ath" class="thread"></div><div class="comp"><textarea id="atx" rows="2" placeholder="Ответ"></textarea><button class="btn" id="asd">Ответить</button></div></div>`;
   aw=watch(uid,$("ath"),"staff");
-  awStatus=onValue(ref(db,"supportIdx/"+uid+"/status"),sn=>sync(sn.val()==="closed"));
   update(ref(db,"supportIdx/"+uid),{unread:false}).catch(()=>{});
-  $("tc").onclick=async()=>{
-    try{
-      const closed=(await get(ref(db,"supportIdx/"+uid+"/status"))).val()==="closed";
-      await update(ref(db,"supportIdx/"+uid),{status:closed?"open":"closed",closedAt:closed?null:Date.now(),closedBy:closed?null:user.uid});
-      const latest=IDX[uid]||x;latest.status=closed?"open":"closed";IDX[uid]=latest;openThread(uid);
-    }catch(e){note("Не получилось: "+(e.code||e.message))}
-  };
+  $("tc").onclick=()=>update(ref(db,"supportIdx/"+uid),{status:x.status==="closed"?"open":"closed"}).then(()=>openThread(uid)).catch(e=>note("Не получилось: "+(e.code||e.message)));
   $("asd").onclick=async()=>{
-    const input=$("atx"),send=$("asd"),v=input.value.trim();if(!v)return;
-    send.disabled=true;
+    const v=$("atx").value.trim();if(!v)return;$("atx").value="";const t=Date.now();
     try{
-      const status=(await get(ref(db,"supportIdx/"+uid+"/status"))).val();
-      if(status==="closed"){sync(true);note("Обращение закрыто. Сначала открой его снова.");return}
-      const t=Date.now();
       await push(ref(db,`support/${uid}/msgs`),{from:"staff",by:user.uid,text:v.slice(0,2000),t});
-      await update(ref(db,"supportIdx/"+uid),{last:"Мы: "+v.slice(0,76),t,unread:false});
-      input.value="";
-    }catch(e){note("Не отправилось: "+(e.code||e.message))}
-    finally{send.disabled=(await get(ref(db,"supportIdx/"+uid+"/status"))).val()==="closed"}
+      await update(ref(db,"supportIdx/"+uid),{last:"Мы: "+v.slice(0,76),t,unread:false,status:"open"});
+    }catch(e){$("atx").value=v;note("Не отправилось: "+(e.code||e.message))}
   };
 }
+
 /* ---------- шапка и вход ---------- */
 function drawHead(){$("acc").textContent=user?"Выйти":"Войти";$("who").textContent=user?"@"+(prof.username||""):""}
 $("acc").onclick=()=>{if(user)signOut(auth);else{location.hash="#help";setTimeout(()=>{const e=$("em");if(e)e.focus()},300)}};
