@@ -107,14 +107,14 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswo
 import {getDatabase,ref,get,set,update,push,onValue,query,limitToLast} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const cfg={
-  apiKey:"AIzaSyD10SStPrM7OAI1poQP2ugHAanTpPs8NvQ",
-  authDomain:"svoi-as.firebaseapp.com",
-  databaseURL:"https://svoi-as-default-rtdb.firebaseio.com",
-  projectId:"svoi-as",
-  storageBucket:"svoi-as.firebasestorage.app",
-  messagingSenderId:"338926568261",
-  appId:"1:338926568261:web:74440e194c7f346934b42c",
-  measurementId:"G-2YHL24LZD0"
+  apiKey:"AIzaSyCP_Kdzwe9UpMRHBbxdbzq0lsvvtKv_thI",
+  authDomain:"svoi-real.firebaseapp.com",
+  databaseURL:"https://svoi-real-default-rtdb.firebaseio.com",
+  projectId:"svoi-real",
+  storageBucket:"svoi-real.firebasestorage.app",
+  messagingSenderId:"590766562824",
+  appId:"1:590766562824:web:7ef4cbef13c23f9b7e7bbd",
+  measurementId:"G-0PH2T3W0SG"
 };
 const app=initializeApp(cfg),auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id);
@@ -128,7 +128,7 @@ function note(m,ms=3500){const n=document.createElement("div");n.className="toas
 const COLORS=[["Белый","#ffffff"],["Чёрный","#111111"],["Лайм","#b6ff3b"],["Зелёный","#22c55e"],["Бирюзовый","#22d3ee"],["Синий","#3b82f6"],["Фиолетовый","#8b5cf6"],["Розовый","#ec4899"],["Красный","#ef4444"],["Оранжевый","#f97316"],["Жёлтый","#facc15"]];
 const DEF={theme:"dark",accent:"#ffffff",neon:false,hand:"both",tabs:["main","profile","settings"],animOn:false,anim:{}};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem("svoi")||"{}")}}catch(_){S={...DEF}}
-let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,admOpen=false,IDX={};
+let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,admUn=[],admOpen=false,IDX={};
 const allowed=()=>COLORS.filter(c=>S.theme==="dark"?c[1]!=="#111111":c[1]!=="#ffffff");
 function onColor(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#000":"#fff"}
 function applyTheme(){
