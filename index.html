@@ -580,7 +580,7 @@ async function openChat(id,c){
 }
 
 /* ---------- звонки: WebRTC напрямую между устройствами, без записи ---------- */
-const STUN=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
+const STUN=[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun2.l.google.com:19302","stun:global.stun.twilio.com:3478"]}];
 const TURN=[]; // для сложных сетей добавь: {urls:"turn:твой-сервер:3478",username:"…",credential:"…"}
 const ic=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const MIC='<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4"/>',VID='<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',OFF='<path d="M1 1l22 22"/>';
@@ -624,12 +624,32 @@ function mkPc(c){
   pc.ontrack=e=>{if(!c.remote.getTracks().includes(e.track))c.remote.addTrack(e.track);const r=$("rv");if(r&&r.srcObject!==c.remote)r.srcObject=c.remote};
   pc.onicecandidate=e=>{if(!e.candidate)return;const j=e.candidate.toJSON();if(c.outq)c.outq.push(j);else push(ref(db,`callIce/${c.callee}/${c.role}`),j).catch(()=>{})};
   pc.onconnectionstatechange=()=>{
-    const s=pc.connectionState;clearTimeout(c.dc);
+    const s=pc.connectionState;clearTimeout(c.dc);clearTimeout(c.rt);
     if(s==="connected")goLive(c);
-    if(s==="disconnected")c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна")},20000);
-    if(s==="failed")finish(c,"Не удалось соединиться. Возможно, нужен TURN-сервер.");
+    if(s==="failed"&&c.state!=="live")return finish(c,"Не удалось соединиться. Возможно, нужен TURN-сервер.");
+    if((s==="disconnected"||s==="failed")&&c.state==="live"){
+      c.rt=setTimeout(()=>{if(call!==c||pc.connectionState==="connected")return;if(c.role==="caller")restart(c);else update(ref(db,"calls/"+c.callee),{rs:Date.now()}).catch(()=>{})},s==="failed"?0:3000);
+      c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна ("+pc.connectionState+")")},s==="failed"?25000:30000);
+    }
   };
   return pc;
+}
+async function restart(c){
+  if(call!==c||c.role!=="caller"||c.rs||c.state!=="live")return;c.rs=true;
+  try{
+    c.n=(c.n||0)+1;c.pc.restartIce();
+    const o=await c.pc.createOffer({iceRestart:true});await c.pc.setLocalDescription(o);
+    await update(ref(db,"calls/"+c.callee),{offer2:{n:c.n,type:o.type,sdp:o.sdp}});
+  }catch(_){}
+  setTimeout(()=>{c.rs=false;if(call===c&&c.state==="live"&&c.pc.connectionState!=="connected")restart(c)},8000);
+}
+async function answer2(c,o){
+  c.n=o.n;
+  try{
+    await c.pc.setRemoteDescription({type:o.type,sdp:o.sdp});
+    const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);
+    await update(ref(db,"calls/"+c.callee),{answer2:{n:o.n,type:a.type,sdp:a.sdp}});
+  }catch(_){}
 }
 function watchIce(c){
   const other=c.role==="caller"?"callee":"caller";
@@ -675,6 +695,8 @@ async function startCall(chat,to,name,kind){
       const v=sn.val();if(call!==c)return;
       if(!v){if(c.state==="live")return;return finish(c,"Вызов отклонён",true)}
       if(v.answer&&!pc.remoteDescription){await pc.setRemoteDescription(v.answer);await flushIce(c);if(c.state==="out"){c.state="conn";callUI()}}
+      if(v.answer2&&v.answer2.n===c.n&&v.answer2.n>(c.an||0)){c.an=v.answer2.n;try{await pc.setRemoteDescription({type:v.answer2.type,sdp:v.answer2.sdp})}catch(_){}}
+      if(v.rs&&v.rs!==c.lastRs){c.lastRs=v.rs;restart(c)}
     },()=>finish(c,"Нет доступа к звонкам: проверь правила базы."));
     c.ringT=setTimeout(()=>{if(call===c&&c.state==="out")finish(c,"Нет ответа")},45000);
   }catch(e){finish(c,"Не удалось позвонить: "+(e.code||e.message))}
@@ -704,7 +726,7 @@ function watchCalls(){
   if(inWatch)inWatch();
   inWatch=onValue(ref(db,"calls/"+user.uid),async sn=>{
     const v=sn.val(),me=user.uid;
-    if(call&&call.role==="callee"){if(!v&&call.state!=="live")finish(call,"Звонок отменён",true);return}
+    if(call&&call.role==="callee"){if(!v&&call.state!=="live")finish(call,"Звонок отменён",true);else if(v&&v.offer2&&v.offer2.n>(call.n||0)&&call.pc)answer2(call,v.offer2);return}
     if(!v||v.from===me||!v.offer)return;
     if(call||Date.now()-v.t>12e4)return remove(ref(db,"calls/"+me)).catch(()=>{});
     try{const m=(await get(ref(db,`chats/${v.chat}/meta`))).val()||{};if(!(m.members&&m.members[v.from]&&m.members[me]))return remove(ref(db,"calls/"+me)).catch(()=>{})}catch(_){return}
