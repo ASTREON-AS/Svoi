@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Svoi — скачать и связаться</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0c0e;--fg:#f4f4f5;--mut:#8b8b94;--card:#17171a;--line:#2a2a30;--accent:#fff;--on:#000;--r:16px}
+[data-theme=light]{--bg:#f6f6f4;--fg:#111;--mut:#6b6b72;--card:#fff;--line:#dcdcd6}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.45 Onest,system-ui,sans-serif;transition:background .3s,color .3s;min-height:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hide{display:none!important}
+.logo{font-weight:800;font-size:44px;letter-spacing:-.04em;text-decoration:none;color:var(--fg)}
+.logo i{font-style:normal;color:var(--accent)}
+.logo.sm{font-size:26px}
+.btn{display:inline-block;text-align:center;text-decoration:none;background:var(--accent);color:var(--on);font-weight:700;padding:12px 20px;border-radius:999px;transition:box-shadow .3s,transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.sm{padding:8px 14px;font-size:14px}
+.btn.dis{opacity:.5;cursor:default}
+input[type=email],input[type=password],input[type=text],textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:10px;resize:vertical}
+input:focus,textarea:focus{border-color:var(--accent);outline:0}
+.neon .btn:not(.ghost),.neon .on{box-shadow:0 0 14px var(--accent),0 0 34px color-mix(in srgb,var(--accent) 55%,transparent)}
+.neon input:focus,.neon textarea:focus{box-shadow:0 0 12px var(--accent)}
+.neon .logo i{text-shadow:0 0 14px var(--accent)}
+.lnk{color:var(--fg);text-decoration:underline;cursor:pointer}
+.err{color:#ff6b6b;font-size:14px;min-height:20px;margin:10px 0}
+.warn{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+small{color:var(--mut)}
+.sub{color:var(--mut);margin:6px 0 16px}
+h1{font-size:36px;letter-spacing:-.03em;line-height:1.1}
+h2{font-size:24px;letter-spacing:-.02em;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.empty{color:var(--mut);text-align:center;padding:28px 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line)}
+.sw button.on{outline:2px solid var(--fg);outline-offset:3px}
+.tg{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:.25s;flex:none}
+.tg::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--fg);transition:.25s}
+.tg.on{background:var(--accent)}.tg.on::after{left:24px;background:var(--on)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mini button{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);color:var(--mut);font-size:14px}
+.mini button.on{border-color:var(--accent);color:var(--fg)}
+.item{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:12px;cursor:pointer;text-decoration:none;color:inherit}
+.who{flex:1;min-width:0;display:flex;flex-direction:column}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;max-width:90%;text-align:center;pointer-events:none}
+/* сайт */
+.hd{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hd .in{max-width:760px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px calc(60px + env(safe-area-inset-bottom,0px))}
+.hero{padding:44px 0 8px}
+.hero p{color:var(--mut);margin:12px 0 20px;max-width:460px}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+section{margin-top:36px;scroll-margin-top:70px}
+.grid{display:grid;gap:12px}
+@media(min-width:620px){.grid.two{grid-template-columns:1fr 1fr}}
+.card p{margin:6px 0 14px}
+.thread{display:flex;flex-direction:column;gap:6px;max-height:50vh;min-height:120px;overflow:auto;margin:12px 0}
+.bub{max-width:82%;background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:9px 13px;align-self:flex-start;word-break:break-word;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:var(--accent);color:var(--on);border-color:transparent;border-radius:16px 16px 4px 16px}
+.tm{display:block;font-size:11px;opacity:.55;margin-top:2px;text-align:right}
+.comp{display:flex;gap:8px;align-items:flex-end}.comp textarea{margin-top:0}
+foot{display:block}
+.foot{margin-top:40px;color:var(--mut);font-size:14px;text-align:center}
+#boot{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="boot"><div><div class="logo">svoi<i>.</i></div><p>Загрузка…</p></div></div>
+<script>
+window.__fail=function(m){var b=document.getElementById("boot");if(!b)return;var d=document.createElement("div"),h=document.createElement("b"),s=document.createElement("small");h.textContent="Не удалось запустить страницу";s.textContent=String(m||"Ошибка загрузки");d.append(h,document.createElement("br"),s);b.replaceChildren(d)};
+addEventListener("error",function(e){window.__fail(String(e.message||e))});
+addEventListener("unhandledrejection",function(e){window.__fail(String(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Долго грузится. Проверьте интернет-соединение. Если не помогло, перезагрузите страницу.</small>")},6000);
+</script>
+
+<div id="page" class="hide">
+<header class="hd"><div class="in">
+  <a class="logo sm" href="#top">svoi<i>.</i></a><span class="grow"></span>
+  <small id="who"></small><button id="acc" class="btn ghost sm">Войти</button>
+</div></header>
+<div class="wrap" id="top">
+  <div class="hero">
+    <h1>Мессенджер для своих.</h1>
+    <p>Скачай приложение, открой веб-версию или напиши нам напрямую: апелляции, сотрудничество, вопросы.</p>
+    <div class="acts"><a class="btn" href="#dl">Скачать</a><a class="btn ghost" href="#help">Связаться с нами</a></div>
+  </div>
+  <section id="dl"></section>
+  <section id="help"></section>
+  <section id="adm"></section>
+  <section id="look"></section>
+  <div class="foot">Svoi · <a class="lnk" href="privacy.html">Политика конфиденциальности</a></div>
+</div>
+</div>
+
+<script type="module" onerror="__fail('Не загрузились модули Firebase: нет интернета или закрыт доступ к gstatic.com.')">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getDatabase,ref,get,set,update,push,onValue,query,limitToLast} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const cfg={
+  apiKey:"AIzaSyCP_Kdzwe9UpMRHBbxdbzq0lsvvtKv_thI",
+  authDomain:"svoi-real.firebaseapp.com",
+  databaseURL:"https://svoi-real-default-rtdb.firebaseio.com",
+  projectId:"svoi-real",
+  storageBucket:"svoi-real.firebasestorage.app",
+  messagingSenderId:"590766562824",
+  appId:"1:590766562824:web:7ef4cbef13c23f9b7e7bbd",
+  measurementId:"G-0PH2T3W0SG"
+};
+const app=initializeApp(cfg),auth=getAuth(app),db=getDatabase(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https?:\/\/\S+$/i.test(u||"")||/^[\w./-]+\.html?$/i.test(u||"")?u:"";
+const isMail=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(e||"");
+const ERR={"auth/invalid-credential":"Неверная почта или пароль.","auth/invalid-email":"Проверь адрес почты.","auth/too-many-requests":"Слишком много попыток. Подожди немного.","auth/user-disabled":"Аккаунт отключён.","auth/unauthorized-domain":"Домен сайта не добавлен в Firebase (Authentication → Settings → Authorized domains)."};
+function note(m,ms=3500){const n=document.createElement("div");n.className="toast";n.textContent=m;document.body.appendChild(n);setTimeout(()=>n.remove(),ms)}
+
+/* ---------- оформление (как в мессенджере) ---------- */
+const COLORS=[["Белый","#ffffff"],["Чёрный","#111111"],["Лайм","#b6ff3b"],["Зелёный","#22c55e"],["Бирюзовый","#22d3ee"],["Синий","#3b82f6"],["Фиолетовый","#8b5cf6"],["Розовый","#ec4899"],["Красный","#ef4444"],["Оранжевый","#f97316"],["Жёлтый","#facc15"]];
+const DEF={theme:"dark",accent:"#ffffff",neon:false,hand:"both",tabs:["main","profile","settings"],animOn:false,anim:{}};
+let S;try{S={...DEF,...JSON.parse(localStorage.getItem("svoi")||"{}")}}catch(_){S={...DEF}}
+let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,awStatus=null,admUn=[],admOpen=false,IDX={},supportStatus="open",supportStatusUn=null,supportKindLocked=false;
+const allowed=()=>COLORS.filter(c=>S.theme==="dark"?c[1]!=="#111111":c[1]!=="#ffffff");
+function onColor(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#000":"#fff"}
+function applyTheme(){
+  if(!allowed().some(c=>c[1]===S.accent))S.accent=S.theme==="dark"?"#ffffff":"#111111";
+  document.documentElement.dataset.theme=S.theme;
+  const st=document.documentElement.style;st.setProperty("--accent",S.accent);st.setProperty("--on",onColor(S.accent));
+  document.body.classList.toggle("neon",!!S.neon);
+}
+function saveS(){localStorage.setItem("svoi",JSON.stringify(S));applyTheme();if(user)update(ref(db,`users/${user.uid}/settings`),S).catch(()=>{});drawLook()}
+function drawLook(){
+  const sw=allowed().map(c=>`<button data-c="${c[1]}" title="${c[0]}" aria-label="${c[0]}" class="${S.accent===c[1]?"on":""}" style="background:${c[1]}"></button>`).join("");
+  $("look").innerHTML=`<div class="card"><b>Оформление</b><div class="mini">${[["dark","Тёмная"],["light","Светлая"]].map(o=>`<button data-v="${o[0]}" class="${S.theme===o[0]?"on":""}">${o[1]}</button>`).join("")}</div>
+  <div style="margin-top:16px"><b>Акцентный цвет</b></div><div class="sw">${sw}</div>
+  <div class="row" style="margin-top:8px"><span>Неон</span><button class="tg ${S.neon?"on":""}" id="ng" aria-label="Неон"></button></div>
+  <small>Те же настройки, что в мессенджере.</small></div>`;
+  $("look").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.v;saveS()});
+  $("look").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.accent=b.dataset.c;saveS()});
+  $("ng").onclick=()=>{S.neon=!S.neon;saveS()};
+}
+
+/* ---------- скачать и ссылки ---------- */
+function drawSite(){
+  const c=site||{},webUrl=safeUrl(c.webUrl)||"index.html",apk=safeUrl(c.androidUrl);
+  const links=Object.values(c.links||{}).filter(l=>l&&l.t&&safeUrl(l.u));
+  $("dl").innerHTML=`<h2>Скачать</h2><p class="sub">Самые свежие версии мессенджера.</p>
+  <div class="grid two">
+    <div class="card"><b>Android</b><br><small>${c.androidVersion?"Версия "+esc(c.androidVersion):"Последняя версия"}</small><p>${esc(c.androidNotes||"Приложение для телефона.")}</p>${apk?`<a class="btn" href="${esc(apk)}" rel="noopener">Скачать</a>`:`<span class="btn dis">Скоро</span>`}</div>
+    <div class="card"><b>Веб-версия</b><br><small>Работает в браузере</small><p>Те же чаты и аккаунты, ничего устанавливать не нужно.</p><a class="btn" href="${esc(webUrl)}">Открыть мессенджер</a></div>
+  </div>
+  ${links.length?`<div class="card"><b>Актуальные ссылки</b>${links.map(l=>`<a class="item" href="${esc(l.u)}" rel="noopener"><span class="who"><b>${esc(l.t)}</b>${l.d?`<small>${esc(l.d)}</small>`:""}</span>→</a>`).join("")}</div>`:""}`;
+}
+
+/* ---------- связь ---------- */
+const HINT={"Апелляция":"Укажи @username, почту аккаунта и почему ограничение ошибочно.","Сотрудничество":"Расскажи, кто вы и что предлагаете: партнёрство, реклама, интеграция.","Вопрос":"Опиши вопрос или проблему."};
+const contact=()=>isMail(site.contactEmail)?`<p class="sub" style="margin-top:14px">Или напиши на <a class="lnk" href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></p>`:"";
+function watch(uid,box,mine){
+  return onValue(query(ref(db,`support/${uid}/msgs`),limitToLast(100)),sn=>{
+    const a=Object.values(sn.val()||{}).sort((x,y)=>x.t-y.t),near=box.scrollHeight-box.scrollTop-box.clientHeight<150||!box.children.length;
+    box.innerHTML=a.length?a.map(m=>`<div class="bub ${m.from===mine?"me":""}">${esc(m.text)}<span class="tm">${new Date(m.t).toLocaleString("ru",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span></div>`).join(""):`<div class="empty">Сообщений пока нет.</div>`;
+    if(near)box.scrollTop=1e9;
+  },()=>{box.innerHTML=`<div class="empty">Нет доступа к чату. Проверь правила базы.</div>`});
+}
+function drawHelp(){
+  const el=$("help");if(uw){uw();uw=null}if(supportStatusUn){supportStatusUn();supportStatusUn=null}
+  if(!user){
+    el.innerHTML=`<h2>Связь с нами</h2><p class="sub">Апелляции, сотрудничество и вопросы. Войди аккаунтом Svoi, чтобы написать нам напрямую.</p>
+    <div class="card"><input id="em" type="email" placeholder="Почта" autocomplete="email"><input id="pw" type="password" placeholder="Пароль" autocomplete="current-password"><div id="err" class="err"></div>
+    <button class="btn" id="in" style="width:100%">Войти</button><button class="lnk" id="fp" style="display:block;margin:14px auto 0">Забыли пароль?</button>
+    <small style="display:block;text-align:center;margin-top:10px">Нет аккаунта? Зарегистрируйся в <a class="lnk" href="${esc(safeUrl(site.webUrl)||"index.html")}">мессенджере</a>.</small></div>${contact()}`;
+    $("in").onclick=async()=>{
+      const e=$("em").value.trim(),p=$("pw").value;if(!e||!p){$("err").textContent="Введи почту и пароль.";return}
+      $("in").disabled=true;try{await signInWithEmailAndPassword(auth,e,p)}catch(x){$("err").textContent=ERR[x.code]||"Не получилось: "+(x.code||x.message);$("in").disabled=false}};
+    $("pw").onkeydown=ev=>{if(ev.key==="Enter")$("in").click()};
+    $("fp").onclick=async()=>{const e=$("em").value.trim();if(!e){$("err").textContent="Введи почту.";return}
+      try{await sendPasswordResetEmail(auth,e);note("Письмо для сброса пароля отправлено")}catch(x){$("err").textContent=ERR[x.code]||"Не получилось: "+(x.code||x.message)}};
+    return;
+  }
+  supportStatus="open";supportKindLocked=false;
+  const warn=mod&&mod.until>Date.now()?`<div class="warn">${mod.status==="banned"?"Твой аккаунт заблокирован":"Твой аккаунт приостановлен"}${mod.until>9e12?"":" до "+new Date(mod.until).toLocaleString("ru")}. Если это ошибка, подай апелляцию ниже.</div>`:"";
+  el.innerHTML=`<h2>Связь с нами</h2><p class="sub">Ты вошёл как @${esc(prof.username||"…")}. Выбери тему и напиши нам, ответ придёт сюда же.</p>${warn}
+  <div class="card"><div class="mini" style="margin:0">${Object.keys(HINT).map(k=>`<button data-k="${k}" class="${k===kind?"on":""}">${k}</button>`).join("")}</div>
+  <p id="supportClosed" class="warn hide">Обращение закрыто. Отправка сообщений отключена.</p>
+  <div id="th" class="thread"></div>
+  <div class="comp"><textarea id="tx" rows="3" placeholder="${esc(HINT[kind])}"></textarea><button class="btn" id="snd">Отправить</button></div></div>${contact()}`;
+  const tx=$("tx"),snd=$("snd");
+  const syncTicket=ticket=>{
+    supportStatus=ticket&&ticket.status==="closed"?"closed":"open";
+    if(ticket&&ticket.kind&&HINT[ticket.kind]){kind=ticket.kind;supportKindLocked=true}
+    $("supportClosed").classList.toggle("hide",supportStatus!=="closed");
+    tx.disabled=supportStatus==="closed";snd.disabled=supportStatus==="closed";
+    el.querySelectorAll("[data-k]").forEach(b=>{
+      b.disabled=supportKindLocked||supportStatus==="closed";
+      b.classList.toggle("on",b.dataset.k===kind);
+    });
+    tx.placeholder=HINT[kind];
+  };
+  supportStatusUn=onValue(ref(db,"supportIdx/"+user.uid),sn=>syncTicket(sn.val()||{}),()=>note("Не удалось проверить статус обращения."));
+  const fill=()=>{if(kind==="Апелляция"&&!tx.value.trim())tx.value=`Username: @${prof.username||""}\nПочта: ${user.email||""}\nПочему ограничение ошибочно: `};
+  fill();
+  el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    if(supportKindLocked||supportStatus==="closed")return;
+    if(kind==="Апелляция"&&tx.value.trim().startsWith("Username: @")&&tx.value.endsWith("ошибочно: "))tx.value="";
+    kind=b.dataset.k;el.querySelectorAll("[data-k]").forEach(x=>{x.classList.toggle("on",x===b);x.disabled=true===supportKindLocked});tx.placeholder=HINT[kind];fill();
+  });
+  uw=watch(user.uid,$("th"),"user");
+  const send=async()=>{
+    const x=tx.value.trim();if(!x)return;
+    if(supportStatus==="closed"){note("Обращение закрыто. Отправка сообщений недоступна.");return}
+    tx.disabled=true;snd.disabled=true;
+    const t=Date.now();
+    try{
+      const meta=(await get(ref(db,"supportIdx/"+user.uid))).val()||{};
+      if(meta.status==="closed"){syncTicket(meta);note("Обращение уже закрыто.");return}
+      if(meta.kind&&HINT[meta.kind])kind=meta.kind;
+      await update(ref(db,"supportIdx/"+user.uid),{
+        uid:user.uid,name:prof.name||"",username:prof.username||"",email:user.email||"",
+        kind:meta.kind||kind,last:x.slice(0,80),t,unread:true
+      });
+      supportKindLocked=true;
+      el.querySelectorAll("[data-k]").forEach(b=>b.disabled=true);
+      await push(ref(db,`support/${user.uid}/msgs`),{from:"user",by:user.uid,text:x.slice(0,2000),t});
+      tx.value="";
+    }catch(e){note("Не отправилось: "+(e.code||e.message))}
+    finally{tx.disabled=supportStatus==="closed";snd.disabled=supportStatus==="closed"}
+  };
+  snd.onclick=send;
+}
+/* ---------- панель команды (только админам) ---------- */
+function cleanAdm(){if(aw){aw();aw=null}if(awStatus){awStatus();awStatus=null}if(admUn.length){admUn.forEach(f=>f());admUn=[]}const b=$("ab");if(b)b.innerHTML=""}
+function drawAdmin(){
+  const el=$("adm");cleanAdm();
+  if(!isAdmin){el.innerHTML="";return}
+  el.innerHTML=`<div class="card"><div class="row" id="ah" style="padding:0;cursor:pointer"><b>Панель команды</b><button class="btn ghost sm" id="at" aria-label="Открыть или закрыть панель">${admOpen?"▼":"▲"}</button></div></div><div id="ab"></div>`;
+  $("ah").onclick=()=>{admOpen=!admOpen;$("at").textContent=admOpen?"▼":"▲";if(admOpen)openAdm();else cleanAdm()};
+  if(admOpen)openAdm();
+}
+function openAdm(){
+  const c=site||{},links=Object.values(c.links||{}).map(l=>[l.t,l.u,l.d||""].join(" | ")).join("\n");
+  $("ab").innerHTML=`<div class="card"><b>Обращения</b><div id="tl"></div></div><div id="tv"></div>
+  <div class="card"><b>Настройки сайта</b>
+  <input id="sv" type="text" placeholder="Версия Android, например 1.2.0" value="${esc(c.androidVersion||"")}">
+  <input id="su" type="text" placeholder="Ссылка на скачивание Android (https://…)" value="${esc(c.androidUrl||"")}">
+  <input id="sn" type="text" placeholder="Что нового в версии" value="${esc(c.androidNotes||"")}">
+  <input id="sw" type="text" placeholder="Ссылка на веб-версию (по умолчанию index.html)" value="${esc(c.webUrl||"")}">
+  <input id="se" type="text" placeholder="Контактная почта (необязательно)" value="${esc(c.contactEmail||"")}">
+  <textarea id="sl" rows="4" placeholder="Ссылки, по строке: Название | https://адрес | описание">${esc(links)}</textarea>
+  <button class="btn" id="ss" style="margin-top:12px;width:100%">Сохранить</button></div>`;
+  $("ss").onclick=async()=>{
+    const g=id=>$(id).value.trim();
+    const l=g("sl").split("\n").map(x=>x.split("|").map(y=>y.trim())).filter(a=>a[0]&&safeUrl(a[1])).map(a=>({t:a[0],u:a[1],d:a[2]||""}));
+    try{await set(ref(db,"site/cfg"),{androidVersion:g("sv"),androidUrl:g("su"),androidNotes:g("sn"),webUrl:g("sw"),contactEmail:g("se"),links:l});note("Сохранено")}
+    catch(e){note("Не сохранилось: "+(e.code||e.message))}
+  };
+  admUn.push(onValue(ref(db,"supportIdx"),sn=>{
+    IDX=sn.val()||{};const v=Object.values(IDX).sort((a,b)=>(b.t||0)-(a.t||0)),l=$("tl");if(!l)return;
+    l.innerHTML=v.length?v.map(x=>`<div class="item" data-u="${esc(x.uid)}"><span class="who"><b>${x.unread?"● ":""}${esc(x.name||x.username||"Без имени")}</b><small>@${esc(x.username||"?")} · ${esc(x.kind||"")} · ${x.status==="closed"?"закрыто":"открыто"}<br>${esc(x.last||"")}</small></span></div>`).join(""):`<div class="empty">Обращений пока нет.</div>`;
+    l.querySelectorAll("[data-u]").forEach(e=>e.onclick=()=>openThread(e.dataset.u));
+  },()=>{const l=$("tl");if(l)l.innerHTML=`<div class="empty">Нет доступа. Проверь правила базы.</div>`}));
+}
+function openThread(uid){
+  const x=IDX[uid]||{};
+  if(aw){aw();aw=null}if(awStatus){awStatus();awStatus=null}
+  $("tv").innerHTML=`<div class="card"><div class="row" style="padding:0"><span><b>${esc(x.name||x.username||"Без имени")}</b><br><small>@${esc(x.username||"?")} · ${esc(x.email||"")} · ${esc(x.kind||"")}</small></span><button class="btn ghost sm" id="tc">${x.status==="closed"?"Открыть снова":"Закрыть"}</button></div>
+  <p id="adminClosed" class="warn ${x.status==="closed"?"":"hide"}">Обращение закрыто. Отправка сообщений отключена.</p>
+  <div id="ath" class="thread"></div><div class="comp"><textarea id="atx" rows="2" ${x.status==="closed"?"disabled":""} placeholder="Ответ"></textarea><button class="btn" id="asd" ${x.status==="closed"?"disabled":""}>Ответить</button></div></div>`;
+  const sync=closed=>{
+    const input=$("atx"),send=$("asd"),btn=$("tc"),hint=$("adminClosed");
+    if(input)input.disabled=closed;if(send)send.disabled=closed;
+    if(btn)btn.textContent=closed?"Открыть снова":"Закрыть";
+    if(hint)hint.classList.toggle("hide",!closed);
+  };
+  aw=watch(uid,$("ath"),"staff");
+  awStatus=onValue(ref(db,"supportIdx/"+uid+"/status"),sn=>sync(sn.val()==="closed"));
+  update(ref(db,"supportIdx/"+uid),{unread:false}).catch(()=>{});
+  $("tc").onclick=async()=>{
+    try{
+      const closed=(await get(ref(db,"supportIdx/"+uid+"/status"))).val()==="closed";
+      await update(ref(db,"supportIdx/"+uid),{status:closed?"open":"closed",closedAt:closed?null:Date.now(),closedBy:closed?null:user.uid});
+      const latest=IDX[uid]||x;latest.status=closed?"open":"closed";IDX[uid]=latest;openThread(uid);
+    }catch(e){note("Не получилось: "+(e.code||e.message))}
+  };
+  $("asd").onclick=async()=>{
+    const input=$("atx"),send=$("asd"),v=input.value.trim();if(!v)return;
+    send.disabled=true;
+    try{
+      const status=(await get(ref(db,"supportIdx/"+uid+"/status"))).val();
+      if(status==="closed"){sync(true);note("Обращение закрыто. Сначала открой его снова.");return}
+      const t=Date.now();
+      await push(ref(db,`support/${uid}/msgs`),{from:"staff",by:user.uid,text:v.slice(0,2000),t});
+      await update(ref(db,"supportIdx/"+uid),{last:"Мы: "+v.slice(0,76),t,unread:false});
+      input.value="";
+    }catch(e){note("Не отправилось: "+(e.code||e.message))}
+    finally{send.disabled=(await get(ref(db,"supportIdx/"+uid+"/status"))).val()==="closed"}
+  };
+}
+/* ---------- шапка и вход ---------- */
+function drawHead(){$("acc").textContent=user?"Выйти":"Войти";$("who").textContent=user?"@"+(prof.username||""):""}
+$("acc").onclick=()=>{if(user)signOut(auth);else{location.hash="#help";setTimeout(()=>{const e=$("em");if(e)e.focus()},300)}};
+
+onAuthStateChanged(auth,async u=>{
+  user=u;prof={};isAdmin=false;mod=null;
+  if(u){
+    try{prof=(await get(ref(db,"users/"+u.uid))).val()||{}}catch(_){}
+    try{const v=(await get(ref(db,"admins/"+u.uid))).val();isAdmin=v===true||v==="true"}catch(_){}
+    try{mod=(await get(ref(db,"mod/"+u.uid))).val()}catch(_){}
+    if(prof.settings){S={...DEF,...prof.settings};localStorage.setItem("svoi",JSON.stringify(S));applyTheme();drawLook()}
+  }
+  drawHead();drawHelp();drawAdmin();
+});
+onValue(ref(db,"site/cfg"),sn=>{site=sn.val()||{};drawSite();if(!user)drawHelp();if(isAdmin&&admOpen&&!document.activeElement.closest("#ab"))drawAdmin()},()=>drawSite());
+
+applyTheme();drawSite();drawHelp();drawLook();
+$("boot").remove();$("page").classList.remove("hide");
+</script>
+</body>
+</html>
