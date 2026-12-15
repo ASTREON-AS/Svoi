@@ -79,7 +79,7 @@ foot{display:block}
 window.__fail=function(m){var b=document.getElementById("boot");if(b)b.innerHTML="<div><b>Не удалось запустить страницу</b><br><small>"+m+"</small></div>"};
 addEventListener("error",function(e){window.__fail(String(e.message||e))});
 addEventListener("unhandledrejection",function(e){window.__fail(String(e.reason&&e.reason.message||e.reason))});
-setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Долго грузится. Проверьте интернет-соединение. Если не помогло, перезагрузите страницу.</small>")},6000);
+setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Плохое соединение с интернетом. Подождите ещё секунд 20. Если страница так и не загрузилась, попробуйте перезагрузить страницу.</small>")},6000);
 </script>
 
 <div id="page" class="hide">

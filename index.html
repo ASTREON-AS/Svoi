@@ -132,7 +132,7 @@ small{color:var(--mut)}
 window.__fail=function(m){var b=document.getElementById("boot");if(b)b.innerHTML="<div><b>Не удалось запустить приложение</b><br><small>"+m+"</small></div>"};
 addEventListener("error",function(e){window.__fail(String(e.message||e))});
 addEventListener("unhandledrejection",function(e){window.__fail(String(e.reason&&e.reason.message||e.reason))});
-setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Долго грузится. Проверь интернет. Если файл открыт внутри Claude, скачай его и открой в браузере или на своём хостинге.</small>")},6000);
+setTimeout(function(){var b=document.getElementById("boot");if(b)b.firstChild.insertAdjacentHTML("beforeend","<br><small>Плохое соединение с интернетом. Подождите ещё секунд 20. Если страница так и не загрузилась, попробуйте перезагрузить страницу.</small>")},6000);
 </script>
 
 <section id="auth" class="hide"><div class="box">
@@ -619,12 +619,14 @@ function callUI(){
 function mkPc(c){
   const pc=new RTCPeerConnection({iceServers:[...STUN,...TURN]});c.pc=pc;c.remote=new MediaStream();
   c.local.getTracks().forEach(t=>pc.addTrack(t,c.local));
+  const ctl=ch=>{c.ch=ch;ch.onmessage=e=>{if(e.data==="bye")finish(c,"Звонок завершён",true)}};
+  if(c.role==="caller")ctl(pc.createDataChannel("ctl"));else pc.ondatachannel=e=>ctl(e.channel);
   pc.ontrack=e=>{if(!c.remote.getTracks().includes(e.track))c.remote.addTrack(e.track);const r=$("rv");if(r&&r.srcObject!==c.remote)r.srcObject=c.remote};
   pc.onicecandidate=e=>{if(!e.candidate)return;const j=e.candidate.toJSON();if(c.outq)c.outq.push(j);else push(ref(db,`callIce/${c.callee}/${c.role}`),j).catch(()=>{})};
   pc.onconnectionstatechange=()=>{
     const s=pc.connectionState;clearTimeout(c.dc);
     if(s==="connected")goLive(c);
-    if(s==="disconnected")c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна")},8000);
+    if(s==="disconnected")c.dc=setTimeout(()=>{if(call===c&&pc.connectionState!=="connected")finish(c,"Связь потеряна")},20000);
     if(s==="failed")finish(c,"Не удалось соединиться. Возможно, нужен TURN-сервер.");
   };
   return pc;
@@ -638,6 +640,8 @@ async function flushIce(c){const q=c.pend||[];c.pend=[];for(const v of q)try{awa
 function goLive(c){
   if(call!==c||c.state==="live")return;
   c.state="live";c.t0=Date.now();ring(0);clearTimeout(c.ringT);
+  onDisconnect(ref(db,"calls/"+c.callee)).cancel().catch(()=>{});onDisconnect(ref(db,"callIce/"+c.callee)).cancel().catch(()=>{});
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>c.wl=w).catch(()=>{})}catch(_){}
   c.tick=setInterval(()=>{const s=$("cs");if(s&&call===c)s.textContent=fmt(c)},1000);callUI();
 }
 function finish(c,msg,remote){
@@ -645,7 +649,9 @@ function finish(c,msg,remote){
   clearTimeout(c.ringT);clearTimeout(c.dc);clearInterval(c.tick);ring(0);
   try{c.offCall&&c.offCall()}catch(_){}try{c.offIce&&c.offIce()}catch(_){}
   try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(_){}
-  try{c.pc&&c.pc.close()}catch(_){}
+  try{if(!remote&&c.ch&&c.ch.readyState==="open")c.ch.send("bye")}catch(_){}
+  try{c.wl&&c.wl.release()}catch(_){}
+  const pc0=c.pc;setTimeout(()=>{try{pc0&&pc0.close()}catch(_){}},400);
   if(!remote&&db){update(ref(db),{["calls/"+c.callee]:null,["callIce/"+c.callee]:null}).catch(()=>{});onDisconnect(ref(db,"calls/"+c.callee)).cancel().catch(()=>{});onDisconnect(ref(db,"callIce/"+c.callee)).cancel().catch(()=>{})}
   if(c.role==="caller"&&user&&db)push(ref(db,`chats/${c.chat}/msgs`),{from:user.uid,t:Date.now(),text:c.t0?"📞 Звонок · "+fmt(c):"📞 Звонок без ответа"}).catch(()=>{});
   callUI();if(msg)note(msg);
@@ -667,7 +673,7 @@ async function startCall(chat,to,name,kind){
     watchIce(c);
     c.offCall=onValue(cr,async sn=>{
       const v=sn.val();if(call!==c)return;
-      if(!v)return finish(c,c.state==="live"?"Звонок завершён":"Вызов отклонён",true);
+      if(!v){if(c.state==="live")return;return finish(c,"Вызов отклонён",true)}
       if(v.answer&&!pc.remoteDescription){await pc.setRemoteDescription(v.answer);await flushIce(c);if(c.state==="out"){c.state="conn";callUI()}}
     },()=>finish(c,"Нет доступа к звонкам: проверь правила базы."));
     c.ringT=setTimeout(()=>{if(call===c&&c.state==="out")finish(c,"Нет ответа")},45000);
@@ -698,7 +704,7 @@ function watchCalls(){
   if(inWatch)inWatch();
   inWatch=onValue(ref(db,"calls/"+user.uid),async sn=>{
     const v=sn.val(),me=user.uid;
-    if(call&&call.role==="callee")return v?undefined:finish(call,call.state==="live"?"Звонок завершён":"Звонок отменён",true);
+    if(call&&call.role==="callee"){if(!v&&call.state!=="live")finish(call,"Звонок отменён",true);return}
     if(!v||v.from===me||!v.offer)return;
     if(call||Date.now()-v.t>12e4)return remove(ref(db,"calls/"+me)).catch(()=>{});
     try{const m=(await get(ref(db,`chats/${v.chat}/meta`))).val()||{};if(!(m.members&&m.members[v.from]&&m.members[me]))return remove(ref(db,"calls/"+me)).catch(()=>{})}catch(_){return}
@@ -717,7 +723,8 @@ $("call").onclick=e=>{
   if(a==="cam"){c.camOff=!c.camOff;c.local.getVideoTracks().forEach(t=>t.enabled=!c.camOff);callUI()}
   if(a==="flip")flipCam(c);
 };
-addEventListener("pagehide",()=>{if(call)finish(call,"")});
+addEventListener("pagehide",e=>{if(call&&!e.persisted)finish(call,"")});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&call&&call.state==="live")try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>call.wl=w).catch(()=>{})}catch(_){}});
 
 /* ---------- профиль ---------- */
 function resize(file,w,h){return new Promise((res,rej)=>{
