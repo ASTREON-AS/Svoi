@@ -124,8 +124,7 @@ const isMail=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(e||"");
 const ERR={"auth/invalid-credential":"Неверная почта или пароль.","auth/invalid-email":"Проверь адрес почты.","auth/too-many-requests":"Слишком много попыток. Подожди немного.","auth/user-disabled":"Аккаунт отключён.","auth/unauthorized-domain":"Домен сайта не добавлен в Firebase (Authentication → Settings → Authorized domains)."};
 function note(m,ms=3500){const n=document.createElement("div");n.className="toast";n.textContent=m;document.body.appendChild(n);setTimeout(()=>n.remove(),ms)}
 
-/* ---------- оформление (как в мессенджере) ---------- */
-const COLORS=[["Белый","#ffffff"],["Чёрный","#111111"],["Лайм","#b6ff3b"],["Зелёный","#22c55e"],["Бирюзовый","#22d3ee"],["Синий","#3b82f6"],["Фиолетовый","#8b5cf6"],["Розовый","#ec4899"],["Красный","#ef4444"],["Оранжевый","#f97316"],["Жёлтый","#facc15"]];
+/* ---------- оформление (как иолетовый","#8b5cf6"],["Розовый","#ec4899"],["Красный","#ef4444"],["Оранжевый","#f97316"],["Жёлтый","#facc15"]];
 const DEF={theme:"dark",accent:"#ffffff",neon:false,hand:"both",tabs:["main","profile","settings"],animOn:false,anim:{}};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem("svoi")||"{}")}}catch(_){S={...DEF}}
 let user=null,prof={},isAdmin=false,mod=null,site={},kind="Апелляция",uw=null,aw=null,admUn=[],admOpen=false,IDX={};
